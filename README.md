@@ -1,6 +1,6 @@
-# Wellnest
+# Project Y
 
-Wellnest is a clinic portal prototype for booking appointments and viewing patient, doctor, and administrator dashboards. It uses React and Vite for the frontend, Supabase Auth for account access, and FastAPI with SQLite for appointment storage.
+Project Y is a clinic portal prototype branded as Wellnest in the app. It supports appointment booking and patient, doctor, and administrator dashboards. It uses React and Vite for the frontend, Supabase Auth for account access, and FastAPI with SQLite for appointment storage.
 
 ## Features
 
