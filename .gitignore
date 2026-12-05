@@ -3,6 +3,7 @@
 venv/
 __pycache__/
 *.pyc
+/backend/appointments.sqlite3*
 
 # Environment variables
 .env
