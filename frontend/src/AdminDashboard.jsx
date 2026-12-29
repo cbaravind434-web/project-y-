@@ -1,12 +1,15 @@
-export default function AdminDashboard({ doctors }) {
+import DoctorApplications from './DoctorApplications.jsx'
+
+export default function AdminDashboard({ doctors, accessToken }) {
   return (
     <section className="admin-dashboard" aria-labelledby="admin-dashboard-title">
       <header className="admin-dashboard-header">
         <h1 id="admin-dashboard-title">Admin dashboard</h1>
-        <p>Clinic directory and portal access</p>
+        <p>Doctor applications and clinic directory</p>
       </header>
 
-      <div className="patient-health-grid">
+      {accessToken ? <DoctorApplications accessToken={accessToken} /> : <p className="patient-card">Sign in as an administrator to review doctor applications. Demo mode shows the sample directory only.</p>}
+      {!accessToken && <div className="patient-health-grid">
         <section className="patient-card" aria-labelledby="admin-directory-title">
           <h2 id="admin-directory-title">Doctor directory</h2>
           <ul className="admin-doctor-list">
@@ -18,16 +21,7 @@ export default function AdminDashboard({ doctors }) {
             ))}
           </ul>
         </section>
-
-        <section className="patient-card" aria-labelledby="admin-access-title">
-          <h2 id="admin-access-title">Portal access</h2>
-          <dl className="admin-access-list">
-            <div><dt>Patient</dt><dd>Health profile and appointment booking</dd></div>
-            <div><dt>Doctor</dt><dd>Assigned appointment schedule</dd></div>
-            <div><dt>Admin</dt><dd>Clinic directory and role overview</dd></div>
-          </dl>
-        </section>
-      </div>
+      </div>}
     </section>
   )
 }

@@ -1,3 +1,5 @@
+import HealthStatusCard from './HealthStatusCard.jsx'
+import WelcomeIllustration from './WelcomeIllustration.jsx'
 import { useState } from 'react'
 import UpcomingAppointments from './UpcomingAppointments.jsx'
 
@@ -12,7 +14,7 @@ function readWaterCheckIn() {
   }
 }
 
-export default function HomePage({ bookingCount }) {
+export default function HomePage({ accessToken }) {
   const [waterAnswer, setWaterAnswer] = useState(readWaterCheckIn)
 
   function checkIn(answer) {
@@ -35,21 +37,15 @@ export default function HomePage({ bookingCount }) {
           <p>Book a visit and keep track of what’s coming up.</p>
           <a className="confirm-button home-action" href="#book">Book an appointment</a>
         </div>
-        <div className="welcome-illustration" aria-hidden="true">
-          <span className="sun-shape" />
-          <span className="flower flower-one">✳</span>
-          <span className="flower flower-two">✳</span>
-          <span className="plant-stem" />
-          <span className="plant-leaf leaf-one" />
-          <span className="plant-leaf leaf-two" />
-          <span className="plant-pot" />
-        </div>
+        <WelcomeIllustration />
       </section>
+
+      <HealthStatusCard accessToken={accessToken} />
 
       <div className="home-grid">
         <section className="patient-card home-appointments" aria-labelledby="home-appointments-title">
           <h2 id="home-appointments-title">Upcoming appointments</h2>
-          <UpcomingAppointments bookingCount={bookingCount} />
+          <UpcomingAppointments accessToken={accessToken} />
         </section>
 
         <div className="home-tools">

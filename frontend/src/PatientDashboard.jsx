@@ -1,27 +1,27 @@
 import { useState } from 'react'
+import HealthStatusCard from './HealthStatusCard.jsx'
+import UpcomingAppointments from './UpcomingAppointments.jsx'
+import { formatDate } from './lib/format.js'
 
 const patient = {
   name: 'Jordan Davis',
   initials: 'JD',
   place: 'Bengaluru, Karnataka',
   bloodGroup: 'O+',
-  healthStatus: 'Stable',
   currentConditions: ['Seasonal allergic rhinitis'],
   currentPrescriptions: ['Sample prescription'],
   medicalHistory: ['Childhood asthma', 'Appendectomy in 2018'],
   allergies: ['Penicillin', 'Pollen'],
 }
 
-const healthLevels = ['Stable', 'Needs attention', 'Critical']
-
 function profileText(value, fallback) {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback
 }
 
-export default function PatientDashboard({ user }) {
-  const [today] = useState(() => new Intl.DateTimeFormat('en-IN', { dateStyle: 'long' }).format(new Date()))
+export default function PatientDashboard({ user, accessToken, profile }) {
+  const [today] = useState(() => formatDate(new Date(), { dateStyle: 'long' }))
   const metadata = user?.user_metadata
-  const name = user ? profileText(metadata?.full_name, user.email || 'Patient') : patient.name
+  const name = user ? profile.name : patient.name
   const initials = user ? name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() : patient.initials
   const place = user ? profileText(metadata?.place, 'Not provided') : patient.place
   const bloodGroup = user ? profileText(metadata?.blood_group, 'Not provided') : patient.bloodGroup
@@ -30,7 +30,7 @@ export default function PatientDashboard({ user }) {
   return (
     <section className="patient-dashboard" id="patient" aria-labelledby="patient-title">
       <header className="patient-dashboard-header">
-        <h1 id="patient-title">Patient dashboard</h1>
+        <h1 id="patient-title">My health</h1>
         <p>{user ? 'Your patient profile' : 'Sample patient profile'}</p>
       </header>
 
@@ -46,18 +46,16 @@ export default function PatientDashboard({ user }) {
         </div>
       </section>
 
+      <HealthStatusCard accessToken={accessToken} />
+
+      {profile.error && (
+        <div className="patient-card">
+          <p role="alert">Could not load your saved profile.</p>
+          <button className="text-button" type="button" onClick={profile.retry}>Try again</button>
+        </div>
+      )}
+
       {!user && <div className="patient-health-grid">
-        <section className="patient-card patient-health-status" aria-labelledby="patient-health-status">
-          <h2 id="patient-health-status">Health status</h2>
-          <p>Current status <strong>{patient.healthStatus}</strong></p>
-          <ul aria-label="Health status levels">
-            {healthLevels.map((level) => (
-              <li key={level} aria-current={level === patient.healthStatus ? 'true' : undefined}>
-                {level}
-              </li>
-            ))}
-          </ul>
-        </section>
         <section className="patient-card" aria-labelledby="patient-prescriptions">
           <h2 id="patient-prescriptions">Current prescriptions</h2>
           <p className="patient-card-date">As of {today}</p>
@@ -85,6 +83,10 @@ export default function PatientDashboard({ user }) {
         </section>
       </div>}
 
+      <section className="patient-card" aria-labelledby="patient-appointments-title">
+        <h2 id="patient-appointments-title">Appointments and consultations</h2>
+        <UpcomingAppointments accessToken={accessToken} includeHistory />
+      </section>
       <a className="confirm-button patient-book-link" href="#book">Book an appointment</a>
     </section>
   )

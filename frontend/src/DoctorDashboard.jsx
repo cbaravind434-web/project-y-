@@ -1,46 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { ConsultationEditor } from './ConsultationDetails.jsx'
+import { healthLevels, organSummary } from './lib/healthStatus.js'
+import { useAppointments } from './lib/useAppointments.js'
+import { clinicNow } from './lib/clinicTime.js'
+import { formatDate, formatTime } from './lib/format.js'
 
-function localDate() {
-  const today = new Date()
-  return [today.getFullYear(), today.getMonth() + 1, today.getDate()]
-    .map((part) => String(part).padStart(2, '0'))
-    .join('-')
-}
-
-function formatTime(date, time) {
-  return new Date(`${date}T${time}:00`).toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
-
-export default function DoctorDashboard({ doctor }) {
-  const today = localDate()
+export default function DoctorDashboard({ doctor, accessToken, demoDoctors, onDemoDoctorChange }) {
+  const [today] = useState(() => clinicNow().date)
   const [selectedDate, setSelectedDate] = useState(today)
-  const [appointments, setAppointments] = useState(null)
-  const [loadError, setLoadError] = useState(false)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    async function loadSchedule() {
-      try {
-        const response = await fetch('/api/appointments', { signal: controller.signal })
-        if (!response.ok) throw new Error('Could not load appointments.')
-        const bookings = await response.json()
-        if (!controller.signal.aborted) setAppointments(bookings)
-      } catch {
-        if (!controller.signal.aborted) setLoadError(true)
-      }
-    }
-    loadSchedule()
-    return () => controller.abort()
-  }, [])
+  const { appointments, updateConsultation, error: loadError } = useAppointments(accessToken, doctor.name)
 
   const schedule = appointments?.filter((booking) =>
     booking.doctor === doctor.name && booking.date === selectedDate,
   )
   const selectedDay = new Date(`${selectedDate}T00:00:00`)
-  const dayLabel = selectedDay.toLocaleDateString('en-US', { dateStyle: 'full' })
+  const dayLabel = formatDate(selectedDay)
 
   return (
     <section className="doctor-dashboard" aria-labelledby="doctor-dashboard-title">
@@ -59,11 +33,18 @@ export default function DoctorDashboard({ doctor }) {
             <p className="doctor-schedule-date">{dayLabel}</p>
           </div>
           <div className="doctor-schedule-filters">
+            {demoDoctors && (
+              <label>
+                Demo doctor
+                <select value={doctor.name} onChange={(event) => onDemoDoctorChange(event.target.value)}>
+                  {demoDoctors.map(({ name }) => <option key={name}>{name}</option>)}
+                </select>
+              </label>
+            )}
             <label>
               Schedule date
               <input
                 type="date"
-                min={today}
                 value={selectedDate}
                 onChange={(event) => setSelectedDate(event.target.value || today)}
               />
@@ -88,20 +69,30 @@ export default function DoctorDashboard({ doctor }) {
               <div><dt>Video calls</dt><dd>{schedule.filter(({ visit_type }) => visit_type === 'Video call').length}</dd></div>
             </dl>
             <ol className="doctor-schedule-list" aria-label="Appointments in time order">
-              {schedule.map(({ id, date, time, clinic, visit_type: visitType }) => (
-                <li key={id}>
-                  <time className="doctor-schedule-time" dateTime={`${date}T${time}`}>
-                    {formatTime(date, time)}
-                  </time>
-                  <div>
-                    <h3>{visitType === 'Video call' ? 'Video consultation' : 'In-person consultation'}</h3>
-                    <p>{visitType === 'Video call' ? 'Online' : clinic}</p>
-                  </div>
-                  <span className="doctor-schedule-reference">Confirmed · Booking #{id}</span>
-                </li>
-              ))}
+              {schedule.map((appointment) => {
+                const { id, date, time, clinic, visit_type: visitType, patient_name: patientName } = appointment
+                return (
+                  <li key={id}>
+                    <time className="doctor-schedule-time" dateTime={`${date}T${time}`}>
+                      {formatTime(new Date(`${date}T${time}:00`))}
+                    </time>
+                    <div>
+                      <h3>{patientName || 'Patient name not provided'}</h3>
+                      <p>{visitType === 'Video call' ? 'Video consultation · Online' : `In-person consultation · ${clinic}`}</p>
+                      {(healthLevels[appointment.consultation?.health_status] || organSummary(appointment.consultation?.organs)) && (
+                        <p className="doctor-health-summary">
+                          {[healthLevels[appointment.consultation?.health_status]?.label, organSummary(appointment.consultation?.organs)]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                    <span className="doctor-schedule-reference">Confirmed · Booking #{id}</span>
+                    <ConsultationEditor appointment={appointment} accessToken={accessToken} doctor={doctor.name} onSave={updateConsultation} />
+                  </li>
+                )
+              })}
             </ol>
-            <p>Patient names are unavailable for these demo bookings.</p>
           </>
         )}
       </section>
